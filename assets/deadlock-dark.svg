@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" width="880" height="400">
+<rect width="880" height="400" fill="#0d1117"/>
+<defs><marker id="wait" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f85149"/></marker></defs>
+<text x="440" y="52" fill="#9198a1" font-size="13" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">connection pool, 2 connections</text>
+<rect x="330" y="66" width="220" height="184" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<rect x="350" y="90" width="180" height="56" rx="8" fill="#121d2f" stroke="#4493f8" stroke-width="1.5"/>
+<text x="440" y="114" fill="#f0f6fc" font-size="14" font-weight="600" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">connection 1</text>
+<text x="440" y="133" fill="#9198a1" font-size="12.5" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">transaction of A</text>
+<rect x="350" y="170" width="180" height="56" rx="8" fill="#1e1730" stroke="#ab7df8" stroke-width="1.5"/>
+<text x="440" y="194" fill="#f0f6fc" font-size="14" font-weight="600" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">connection 2</text>
+<text x="440" y="213" fill="#9198a1" font-size="12.5" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">transaction of B</text>
+<rect x="40" y="90" width="200" height="56" rx="8" fill="#0d1117" stroke="#4493f8" stroke-width="1.5"/>
+<text x="140" y="114" fill="#f0f6fc" font-size="14" font-weight="600" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">request A</text>
+<text x="140" y="133" fill="#9198a1" font-size="11.5" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">tx, _ := pool.Begin(ctx)</text>
+<rect x="640" y="170" width="200" height="56" rx="8" fill="#0d1117" stroke="#ab7df8" stroke-width="1.5"/>
+<text x="740" y="194" fill="#f0f6fc" font-size="14" font-weight="600" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">request B</text>
+<text x="740" y="213" fill="#9198a1" font-size="11.5" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">tx, _ := pool.Begin(ctx)</text>
+<line x1="240" y1="118" x2="350" y2="118" stroke="#4493f8" stroke-width="2"/>
+<text x="295" y="108" fill="#4493f8" font-size="12.5" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">holds</text>
+<line x1="640" y1="198" x2="530" y2="198" stroke="#ab7df8" stroke-width="2"/>
+<text x="585" y="188" fill="#ab7df8" font-size="12.5" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">holds</text>
+<path d="M140 146 V300 H420 V254" stroke="#f85149" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#wait)"/>
+<path d="M740 226 V300 H460 V254" stroke="#f85149" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#wait)"/>
+<text x="440" y="322" fill="#f85149" font-size="13" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">each asks the pool for a second connection, and none is free</text>
+<circle cx="140" cy="214" r="7" fill="#2e2a1f" stroke="#d29922" stroke-width="2"/>
+<circle cx="140" cy="214" r="2.2" fill="#d29922"/>
+<text x="158" y="218.5" fill="#d29922" font-size="12.5" font-weight="400" text-anchor="start" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">txpoolprobe records it</text>
+<circle cx="740" cy="264" r="7" fill="#2e2a1f" stroke="#d29922" stroke-width="2"/>
+<circle cx="740" cy="264" r="2.2" fill="#d29922"/>
+<text x="722" y="268.5" fill="#d29922" font-size="12.5" font-weight="400" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">txpoolprobe records it</text>
+<text x="440" y="368" fill="#9198a1" font-size="13" font-weight="400" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Both wait until the context times out. With spare connections the same code passes every test.</text>
+</svg>
