@@ -29,6 +29,17 @@
 //	if err := probe.Err(); err != nil {
 //		t.Fatal(err)
 //	}
+//
+// What it does not see, and what it sees too much of:
+//
+//   - It works per goroutine. A transaction held by one goroutine while its
+//     child goroutines query the pool is the same mistake, and is not found.
+//   - A connection belongs to the goroutine that took it until it is
+//     released, by any goroutine. Code that hands connections from one
+//     goroutine to another gets hits that are not mistakes.
+//   - A hijacked connection is never released, so it counts as held for good.
+//   - The goroutine number is read from the stack trace header, because Go
+//     has no public call for it.
 package txpoolprobe
 
 import (
@@ -122,17 +133,33 @@ func (p *Probe) Reset() {
 }
 
 // Err returns nil if there are no hits, and otherwise an error that lists
-// them, one per line.
+// them, one stack frame per line:
+//
+//	txpoolprobe: 1 pool acquire(s) by a goroutine that already held a connection
+//	prices.Lookup prices.go:11
+//		called from orders.(*Service).Confirm confirm.go:25
+//		holding a transaction begun at orders.(*Service).Confirm confirm.go:16
 func (p *Probe) Err() error {
 	hits := p.Hits()
 	if len(hits) == 0 {
 		return nil
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "txpoolprobe: %d pool acquire(s) by a goroutine that already held a connection:", len(hits))
+	fmt.Fprintf(&b, "txpoolprobe: %d pool acquire(s) by a goroutine that already held a connection", len(hits))
 	for _, h := range hits {
+		wanted := h.shown()
+		b.WriteString("\n")
+		if len(wanted) == 0 {
+			b.WriteString("?")
+		}
+		for i, f := range wanted {
+			if i > 0 {
+				b.WriteString("\n\tcalled from ")
+			}
+			b.WriteString(f.String())
+		}
 		b.WriteString("\n\t")
-		b.WriteString(h.String())
+		b.WriteString(h.holding())
 	}
 	return errors.New(b.String())
 }
@@ -155,10 +182,7 @@ type Hit struct {
 //
 //	store.(*Orders).Total orders.go:42 <- service.Confirm confirm.go:31; holds a transaction begun at service.Confirm confirm.go:18
 func (h Hit) String() string {
-	wanted := h.Wanted
-	if len(wanted) > 4 {
-		wanted = wanted[:4]
-	}
+	wanted := h.shown()
 	parts := make([]string, len(wanted))
 	for i, f := range wanted {
 		parts[i] = f.String()
@@ -175,6 +199,26 @@ func (h Hit) String() string {
 		return s + "; holds a transaction begun at " + where
 	}
 	return s + "; holds a connection taken at " + where
+}
+
+// shown is the part of the request's stack that the texts print.
+func (h Hit) shown() []Frame {
+	if len(h.Wanted) > 4 {
+		return h.Wanted[:4]
+	}
+	return h.Wanted
+}
+
+// holding says what the goroutine held and where it took it.
+func (h Hit) holding() string {
+	where := "?"
+	if len(h.Held) > 0 {
+		where = h.Held[0].String()
+	}
+	if h.InTx {
+		return "holding a transaction begun at " + where
+	}
+	return "holding a connection taken at " + where
 }
 
 // Frame is one function call in a stack.

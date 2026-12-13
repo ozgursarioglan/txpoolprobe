@@ -141,9 +141,18 @@ func TestPoolQueryInsideATransactionIsAHit(t *testing.T) {
 		!strings.Contains(text, "; holds a transaction begun at txpoolprobe_test."+here+" txpoolprobe_test.go:") {
 		t.Errorf("String() = %q", text)
 	}
+	// Err prints the same hit with one frame per line.
 	err = probe.Err()
-	if err == nil || !strings.Contains(err.Error(), "1 pool acquire(s)") || !strings.Contains(err.Error(), text) {
-		t.Errorf("Err() = %v", err)
+	if err == nil {
+		t.Fatal("Err() = nil")
+	}
+	lines := strings.Split(err.Error(), "\n")
+	if len(lines) != 4 ||
+		lines[0] != "txpoolprobe: 1 pool acquire(s) by a goroutine that already held a connection" ||
+		!strings.HasPrefix(lines[1], "txpoolprobe_test.queryOne txpoolprobe_test.go:") ||
+		!strings.HasPrefix(lines[2], "\tcalled from txpoolprobe_test."+here+" txpoolprobe_test.go:") ||
+		!strings.HasPrefix(lines[3], "\tholding a transaction begun at txpoolprobe_test."+here+" txpoolprobe_test.go:") {
+		t.Errorf("Err() =\n%v", err)
 	}
 }
 
@@ -254,6 +263,9 @@ func TestPoolQueryWhileRowsAreOpenIsAHit(t *testing.T) {
 	}
 	if !strings.Contains(hit.String(), "; holds a connection taken at ") {
 		t.Errorf("String() = %q", hit.String())
+	}
+	if err := probe.Err(); err == nil || !strings.Contains(err.Error(), "\n\tholding a connection taken at ") {
+		t.Errorf("Err() = %v", err)
 	}
 
 	queryOne(t, pool)
@@ -421,6 +433,10 @@ func TestOnlyPackages(t *testing.T) {
 	}
 	if !strings.HasSuffix(hit.String(), "; holds a transaction begun at ?") {
 		t.Errorf("String() = %q", hit.String())
+	}
+	if err := probe.Err(); err == nil || !strings.Contains(err.Error(), "\ntxpoolprobe_test.queryOne txpoolprobe_test.go:") ||
+		!strings.HasSuffix(err.Error(), "\n\tholding a transaction begun at ?") || strings.Contains(err.Error(), "called from") {
+		t.Errorf("Err() = %v", err)
 	}
 }
 
